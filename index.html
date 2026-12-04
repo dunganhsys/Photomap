@@ -10,22 +10,22 @@
   
   <style>
     :root {
-      --bg-dark: #0d0d0d;
-      --bg-card: #161616;
+      --bg-dark: #121212;
+      --bg-card: #181818;
       --gold: #d4af37;
       --gold-light: #f3d273;
       --text-main: #f5f5f5;
       --text-muted: #a0a0a0;
-      --border-gold: rgba(212, 175, 55, 0.3);
+      --border-gold: rgba(212, 175, 55, 0.35);
       --photo-color: #d4af37;
       --makeup-color: #e68a9e;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body, html { height: 100%; width: 100%; background: var(--bg-dark); color: var(--text-main); overflow: hidden; }
+    body, html { height: 100%; width: 100%; background: #e5e7eb; color: var(--text-main); overflow: hidden; }
 
-    /* Bản đồ toàn màn hình */
-    #map { height: 100%; width: 100%; z-index: 1; background: #0d0d0d; }
+    /* Bản đồ nền sáng toàn màn hình */
+    #map { height: 100%; width: 100%; z-index: 1; background: #e5e7eb; }
 
     /* Thanh điều khiển nổi phía trên */
     .top-bar {
@@ -36,10 +36,10 @@
 
     .brand-box {
       pointer-events: auto;
-      background: rgba(13, 13, 13, 0.9); backdrop-filter: blur(8px);
+      background: rgba(18, 18, 18, 0.92); backdrop-filter: blur(8px);
       border: 1px solid var(--border-gold); border-radius: 12px;
       padding: 8px 16px; display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
     }
     .brand-title {
       font-weight: 800; letter-spacing: 1.5px; font-size: 16px;
@@ -50,9 +50,9 @@
     .filter-group {
       pointer-events: auto;
       display: flex; gap: 6px;
-      background: rgba(13, 13, 13, 0.9); backdrop-filter: blur(8px);
+      background: rgba(18, 18, 18, 0.92); backdrop-filter: blur(8px);
       border: 1px solid var(--border-gold); border-radius: 12px; padding: 5px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
     }
 
     .filter-btn {
@@ -70,9 +70,9 @@
     .locate-btn {
       position: fixed; bottom: 24px; right: 16px; z-index: 1000;
       width: 44px; height: 44px; border-radius: 50%;
-      background: rgba(22, 22, 22, 0.95); border: 1px solid var(--gold);
+      background: rgba(18, 18, 18, 0.95); border: 1px solid var(--gold);
       color: var(--gold); cursor: pointer; display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: transform 0.2s;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3); transition: transform 0.2s;
     }
     .locate-btn:active { transform: scale(0.92); }
 
@@ -80,7 +80,7 @@
     .custom-pin {
       width: 36px; height: 36px; border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg); display: flex; align-items: center; justify-content: center;
-      border: 2px solid #0d0d0d; box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+      border: 2px solid #ffffff; box-shadow: 0 4px 10px rgba(0,0,0,0.45);
       transition: transform 0.2s;
     }
     .custom-pin:hover { transform: rotate(-45deg) scale(1.15); }
@@ -93,7 +93,7 @@
       position: fixed; top: 0; right: -420px; width: 400px; max-width: 100%; height: 100%;
       background: var(--bg-card); border-left: 1px solid var(--border-gold);
       z-index: 2000; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,0.8);
+      display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,0.4);
     }
     .drawer.open { right: 0; }
 
@@ -122,7 +122,7 @@
       display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
     }
     .info-box {
-      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
       padding: 10px 12px; border-radius: 10px;
     }
     .info-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
@@ -137,7 +137,7 @@
     }
     .drive-frame {
       width: 100%; height: 320px; border-radius: 10px;
-      border: 1px solid var(--border-gold); background: #0d0d0d;
+      border: 1px solid var(--border-gold); background: #ffffff;
     }
     .drive-empty {
       padding: 24px; text-align: center; border-radius: 10px;
@@ -232,21 +232,19 @@
   <script>
     // =========================================================================
     // DỮ LIỆU MẪU (Bạn có thể sửa hoặc thêm mới trực tiếp tại đây)
-    // Cách lấy driveFolderId: Link thư mục Drive là .../folders/ABC123XYZ -> ID là ABC123XYZ
-    // (Lưu ý: Thư mục Google Drive phải bật quyền "Bất kỳ ai có đường liên kết đều xem được")
     // =========================================================================
     const PROFILES = [
       {
         id: 1,
         name: "Tiệm Ảnh Nhà LA",
-        role: "photo", // "photo" hoặc "makeup"
+        role: "photo",
         lat: 10.8580,
         lng: 106.6250,
         area: "Quận 12 & Gò Vấp, TP.HCM",
         price: "Từ 800k / buổi",
         style: "Chân dung, Áo dài, Café",
         desc: "Chuyên chụp chân dung ngoại cảnh, couple, áo dài và lifestyle quán café. Giao ảnh nhanh, chỉnh màu tinh tế.",
-        driveFolderId: "", // Dán ID thư mục Google Drive của bạn vào đây
+        driveFolderId: "",
         bookingLink: "https://zalo.me/"
       },
       {
@@ -277,19 +275,18 @@
       }
     ];
 
-    // Khởi tạo bản đồ (Mặc định trung tâm TP.HCM)
+    // Khởi tạo bản đồ (Mặc định TP.HCM)
     const map = L.map('map', { zoomControl: false }).setView([10.815, 106.665], 12);
 
-    // Nền bản đồ tối CartoDB Dark Matter (Miễn phí, không cần API Key)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: 'abcd',
+    // Nền bản đồ sáng OpenStreetMap (Miễn phí, không cần API Key)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
     }).addTo(map);
 
     let markersLayer = L.layerGroup().addTo(map);
 
-    // Hàm tạo icon ghim
+    // Tạo icon ghim
     function createPinIcon(role) {
       const symbol = role === 'photo' ? '📷' : '💄';
       return L.divIcon({
@@ -300,7 +297,7 @@
       });
     }
 
-    // Hiển thị các ghim lên bản đồ
+    // Hiển thị các ghim
     function renderMarkers(filterType = 'all') {
       markersLayer.clearLayers();
       PROFILES.forEach(item => {
@@ -348,7 +345,6 @@
       document.getElementById('detailDrawer').classList.remove('open');
     }
 
-    // Bấm ra ngoài bản đồ thì đóng drawer
     map.on('click', closeDrawer);
 
     // Định vị người dùng
