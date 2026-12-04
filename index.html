@@ -1,20 +1,376 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Photomap</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PHOTOMAP — Bản đồ Photographer & Makeup Artist</title>
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
   <style>
-    body {
-      margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: #0d0d0d; color: #d4af37; font-family: sans-serif; text-align: center;
+    :root {
+      --bg-dark: #0d0d0d;
+      --bg-card: #161616;
+      --gold: #d4af37;
+      --gold-light: #f3d273;
+      --text-main: #f5f5f5;
+      --text-muted: #a0a0a0;
+      --border-gold: rgba(212, 175, 55, 0.3);
+      --photo-color: #d4af37;
+      --makeup-color: #e68a9e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body, html { height: 100%; width: 100%; background: var(--bg-dark); color: var(--text-main); overflow: hidden; }
+
+    /* Bản đồ toàn màn hình */
+    #map { height: 100%; width: 100%; z-index: 1; background: #0d0d0d; }
+
+    /* Thanh điều khiển nổi phía trên */
+    .top-bar {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 1000;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+
+    .brand-box {
+      pointer-events: auto;
+      background: rgba(13, 13, 13, 0.9); backdrop-filter: blur(8px);
+      border: 1px solid var(--border-gold); border-radius: 12px;
+      padding: 8px 16px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+    .brand-title {
+      font-weight: 800; letter-spacing: 1.5px; font-size: 16px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .filter-group {
+      pointer-events: auto;
+      display: flex; gap: 6px;
+      background: rgba(13, 13, 13, 0.9); backdrop-filter: blur(8px);
+      border: 1px solid var(--border-gold); border-radius: 12px; padding: 5px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+
+    .filter-btn {
+      background: transparent; color: var(--text-muted); border: none;
+      padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .filter-btn:hover { color: var(--text-main); }
+    .filter-btn.active {
+      background: linear-gradient(135deg, var(--gold), #b58d22);
+      color: #0d0d0d;
+    }
+
+    /* Nút định vị góc dưới phải */
+    .locate-btn {
+      position: fixed; bottom: 24px; right: 16px; z-index: 1000;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(22, 22, 22, 0.95); border: 1px solid var(--gold);
+      color: var(--gold); cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: transform 0.2s;
+    }
+    .locate-btn:active { transform: scale(0.92); }
+
+    /* Custom Marker */
+    .custom-pin {
+      width: 36px; height: 36px; border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg); display: flex; align-items: center; justify-content: center;
+      border: 2px solid #0d0d0d; box-shadow: 0 4px 12px rgba(0,0,0,0.8);
+      transition: transform 0.2s;
+    }
+    .custom-pin:hover { transform: rotate(-45deg) scale(1.15); }
+    .custom-pin.photo { background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: #0d0d0d; }
+    .custom-pin.makeup { background: linear-gradient(135deg, #f8b4c4, var(--makeup-color)); color: #0d0d0d; }
+    .custom-pin span { transform: rotate(45deg); font-size: 15px; font-weight: bold; }
+
+    /* Ngăn kéo chi tiết (Drawer) */
+    .drawer {
+      position: fixed; top: 0; right: -420px; width: 400px; max-width: 100%; height: 100%;
+      background: var(--bg-card); border-left: 1px solid var(--border-gold);
+      z-index: 2000; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,0.8);
+    }
+    .drawer.open { right: 0; }
+
+    .drawer-header {
+      padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    }
+    .close-btn {
+      background: rgba(255,255,255,0.08); border: none; color: var(--text-main);
+      width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px;
+      flex-shrink: 0;
+    }
+    .role-badge {
+      display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 6px; margin-bottom: 6px; letter-spacing: 0.5px;
+    }
+    .role-badge.photo { background: rgba(212, 175, 55, 0.2); color: var(--gold-light); border: 1px solid var(--border-gold); }
+    .role-badge.makeup { background: rgba(230, 138, 158, 0.2); color: #f8b4c4; border: 1px solid rgba(230, 138, 158, 0.4); }
+
+    .drawer-title { font-size: 20px; font-weight: 700; color: var(--text-main); }
+    .drawer-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    .drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+    .info-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .info-box {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+      padding: 10px 12px; border-radius: 10px;
+    }
+    .info-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+    .info-val { font-size: 14px; font-weight: 600; color: var(--gold-light); margin-top: 4px; }
+
+    .desc-text { font-size: 14px; line-height: 1.5; color: #d0d0d0; }
+
+    /* Khung nhúng Google Drive */
+    .portfolio-section h4 {
+      font-size: 13px; text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 10px; letter-spacing: 0.5px;
+    }
+    .drive-frame {
+      width: 100%; height: 320px; border-radius: 10px;
+      border: 1px solid var(--border-gold); background: #0d0d0d;
+    }
+    .drive-empty {
+      padding: 24px; text-align: center; border-radius: 10px;
+      border: 1px dashed rgba(255,255,255,0.15); color: var(--text-muted); font-size: 13px;
+    }
+
+    .drawer-footer {
+      padding: 14px 20px; border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; gap: 10px; background: var(--bg-card);
+    }
+    .btn-primary {
+      flex: 1; text-align: center; text-decoration: none; padding: 12px;
+      border-radius: 10px; font-weight: 700; font-size: 14px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: #0d0d0d;
+    }
+
+    /* Giao diện Mobile: Drawer trượt từ dưới lên */
+    @media (max-width: 640px) {
+      .top-bar { top: 10px; left: 10px; right: 10px; }
+      .brand-box { width: 100%; justify-content: center; }
+      .filter-group { width: 100%; justify-content: space-between; }
+      .filter-btn { flex: 1; text-align: center; padding: 8px 6px; font-size: 12px; }
+
+      .drawer {
+        top: auto; right: 0; bottom: -85vh; left: 0; width: 100%; height: 80vh;
+        border-left: none; border-top: 1px solid var(--border-gold);
+        border-radius: 20px 20px 0 0; transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .drawer.open { bottom: 0; }
     }
   </style>
 </head>
 <body>
-  <div>
-    <h1>PHOTOMAP</h1>
-    <p style="color:#ccc;">Hệ thống đã kết nối thành công!</p>
+
+  <!-- Thanh thương hiệu & Bộ lọc -->
+  <div class="top-bar">
+    <div class="brand-box">
+      <span class="brand-title">PHOTOMAP</span>
+    </div>
+    <div class="filter-group">
+      <button class="filter-btn active" onclick="filterMarkers('all', this)">Tất cả</button>
+      <button class="filter-btn" onclick="filterMarkers('photo', this)">📷 Chụp ảnh</button>
+      <button class="filter-btn" onclick="filterMarkers('makeup', this)">💄 Makeup</button>
+    </div>
   </div>
+
+  <!-- Bản đồ -->
+  <div id="map"></div>
+
+  <!-- Nút định vị -->
+  <button class="locate-btn" onclick="locateUser()" title="Vị trí của tôi">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+    </svg>
+  </button>
+
+  <!-- Ngăn kéo chi tiết hồ sơ -->
+  <div class="drawer" id="detailDrawer">
+    <div class="drawer-header">
+      <div>
+        <span class="role-badge" id="dRole"></span>
+        <div class="drawer-title" id="dName"></div>
+        <div class="drawer-sub" id="dArea"></div>
+      </div>
+      <button class="close-btn" onclick="closeDrawer()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-label">Mức giá tham khảo</div>
+          <div class="info-val" id="dPrice"></div>
+        </div>
+        <div class="info-box">
+          <div class="info-label">Phong cách</div>
+          <div class="info-val" id="dStyle"></div>
+        </div>
+      </div>
+      <p class="desc-text" id="dDesc"></p>
+      <div class="portfolio-section">
+        <h4>Album ảnh thực tế (Google Drive)</h4>
+        <div id="dPortfolio"></div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <a href="#" target="_blank" class="btn-primary" id="dBookingLink">Liên hệ / Đặt lịch ngay</a>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // =========================================================================
+    // DỮ LIỆU MẪU (Bạn có thể sửa hoặc thêm mới trực tiếp tại đây)
+    // Cách lấy driveFolderId: Link thư mục Drive là .../folders/ABC123XYZ -> ID là ABC123XYZ
+    // (Lưu ý: Thư mục Google Drive phải bật quyền "Bất kỳ ai có đường liên kết đều xem được")
+    // =========================================================================
+    const PROFILES = [
+      {
+        id: 1,
+        name: "Tiệm Ảnh Nhà LA",
+        role: "photo", // "photo" hoặc "makeup"
+        lat: 10.8580,
+        lng: 106.6250,
+        area: "Quận 12 & Gò Vấp, TP.HCM",
+        price: "Từ 800k / buổi",
+        style: "Chân dung, Áo dài, Café",
+        desc: "Chuyên chụp chân dung ngoại cảnh, couple, áo dài và lifestyle quán café. Giao ảnh nhanh, chỉnh màu tinh tế.",
+        driveFolderId: "", // Dán ID thư mục Google Drive của bạn vào đây
+        bookingLink: "https://zalo.me/"
+      },
+      {
+        id: 2,
+        name: "Linh Makeup Studio",
+        role: "makeup",
+        lat: 10.8385,
+        lng: 106.6652,
+        area: "Gò Vấp, TP.HCM",
+        price: "Từ 500k / layout",
+        style: "Douyin, Tự nhiên, Tiệc",
+        desc: "Nhận makeup đi tiệc, chụp kỷ yếu, ngoại cảnh và cô dâu. Hỗ trợ làm tóc theo yêu cầu, có nhận makeup tận nơi.",
+        driveFolderId: "",
+        bookingLink: "https://zalo.me/"
+      },
+      {
+        id: 3,
+        name: "Sài Gòn Frame Photo",
+        role: "photo",
+        lat: 10.7769,
+        lng: 106.7009,
+        area: "Quận 1 & Bình Thạnh, TP.HCM",
+        price: "Từ 1.2tr / buổi",
+        style: "Couple, Bridal, Lookbook",
+        desc: "Chuyên chụp phóng sự, pre-wedding nhẹ nhàng và lookbook thời trang khu vực trung tâm TP.HCM.",
+        driveFolderId: "",
+        bookingLink: "https://zalo.me/"
+      }
+    ];
+
+    // Khởi tạo bản đồ (Mặc định trung tâm TP.HCM)
+    const map = L.map('map', { zoomControl: false }).setView([10.815, 106.665], 12);
+
+    // Nền bản đồ tối CartoDB Dark Matter (Miễn phí, không cần API Key)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(map);
+
+    let markersLayer = L.layerGroup().addTo(map);
+
+    // Hàm tạo icon ghim
+    function createPinIcon(role) {
+      const symbol = role === 'photo' ? '📷' : '💄';
+      return L.divIcon({
+        className: '',
+        html: `<div class="custom-pin ${role}"><span>${symbol}</span></div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 36]
+      });
+    }
+
+    // Hiển thị các ghim lên bản đồ
+    function renderMarkers(filterType = 'all') {
+      markersLayer.clearLayers();
+      PROFILES.forEach(item => {
+        if (filterType !== 'all' && item.role !== filterType) return;
+
+        const marker = L.marker([item.lat, item.lng], { icon: createPinIcon(item.role) });
+        marker.on('click', () => openDrawer(item));
+        marker.addTo(markersLayer);
+      });
+    }
+
+    // Bộ lọc
+    function filterMarkers(type, btnElement) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btnElement.classList.add('active');
+      renderMarkers(type);
+      closeDrawer();
+    }
+
+    // Mở chi tiết hồ sơ
+    function openDrawer(item) {
+      const roleEl = document.getElementById('dRole');
+      roleEl.className = `role-badge ${item.role}`;
+      roleEl.innerText = item.role === 'photo' ? 'Photographer' : 'Makeup Artist';
+
+      document.getElementById('dName').innerText = item.name;
+      document.getElementById('dArea').innerText = '📍 ' + item.area;
+      document.getElementById('dPrice').innerText = item.price;
+      document.getElementById('dStyle').innerText = item.style;
+      document.getElementById('dDesc').innerText = item.desc;
+      document.getElementById('dBookingLink').href = item.bookingLink;
+
+      const portfolioEl = document.getElementById('dPortfolio');
+      if (item.driveFolderId && item.driveFolderId.trim() !== "") {
+        portfolioEl.innerHTML = `<iframe class="drive-frame" src="https://drive.google.com/embeddedfolderview?id=${item.driveFolderId}#grid"></iframe>`;
+      } else {
+        portfolioEl.innerHTML = `<div class="drive-empty">Chưa gắn link album Google Drive.<br>Hãy điền <b>driveFolderId</b> trong code để hiển thị lưới ảnh.</div>`;
+      }
+
+      document.getElementById('detailDrawer').classList.add('open');
+      map.flyTo([item.lat, item.lng], 14, { duration: 0.6 });
+    }
+
+    function closeDrawer() {
+      document.getElementById('detailDrawer').classList.remove('open');
+    }
+
+    // Bấm ra ngoài bản đồ thì đóng drawer
+    map.on('click', closeDrawer);
+
+    // Định vị người dùng
+    function locateUser() {
+      if (!navigator.geolocation) {
+        alert("Trình duyệt không hỗ trợ định vị.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const { latitude, longitude } = pos.coords;
+          map.flyTo([latitude, longitude], 14);
+          L.circleMarker([latitude, longitude], {
+            radius: 7, fillColor: "#3b82f6", color: "#fff", weight: 2, fillOpacity: 1
+          }).addTo(map).bindPopup("Vị trí của bạn").openPopup();
+        },
+        () => alert("Vui lòng cho phép quyền truy cập vị trí để tìm thợ gần bạn.")
+      );
+    }
+
+    // Chạy lần đầu
+    renderMarkers('all');
+  </script>
 </body>
 </html>
