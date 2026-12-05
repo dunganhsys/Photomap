@@ -56,13 +56,13 @@ export async function getUser() {
  * (trigger trong cơ sở dữ liệu dùng nó để tạo hồ sơ).
  * Trả về { user, needsEmailConfirmation }.
  */
-export async function signUpEmail({ email, password, fullName }) {
+export async function signUpEmail({ email, password, fullName, next = '/index.html' }) {
   const { data, error } = await client().auth.signUp({
     email: String(email ?? '').trim(),
     password,
     options: {
       data: { full_name: String(fullName ?? '').trim() },
-      emailRedirectTo: `${location.origin}/login.html`,
+      emailRedirectTo: `${location.origin}/login.html?next=${encodeURIComponent(safeNextUrl(next))}`,
     },
   });
   if (error) fail(error);
